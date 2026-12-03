@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cazador–Presa basado en agentes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: guía de trabajo universitaria, serena; laboratorio y cuaderno en la misma vista.
+   IDEA: mesa de laboratorio: las actividades a la izquierda y el ecosistema funcionando a la derecha, siempre a la vista.
+   PICTURE: el mundo de lobos, ovejas y pasto en movimiento junto a la gráfica de poblaciones en vivo.
+   COLOUR and TYPE: blanco y tinta pizarra; verde ovejas, rojo lobos, gris para pasto/4; colores de fase de Balda en cada actividad. Fraunces + Instrument Sans.
+   LAYOUT: dos columnas; simulador fijo a la derecha en pantallas anchas, arriba en pantallas angostas. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f161b);--ink:light-dark(#17232c,#e7edf1);--soft:light-dark(#5a6874,#97a7b3);
+--line:light-dark(#e1e7eb,#23313b);--panel:light-dark(#f3f6f7,#141e25);--card:light-dark(#ffffff,#0f161b);
+--presa:light-dark(#2f8a4c,#6cc788);--depre:light-dark(#c2453b,#ff7d70);
+--exp:light-dark(#b8433b,#f08a80);--proc:light-dark(#5f8a2a,#a6cf6a);--cons:light-dark(#7a5aa6,#bfa5e3);--ejer:light-dark(#1f88a3,#6cc9e0);--intro:light-dark(#2b5fab,#8ab4f0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,52px) max(4vw,16px)}
+.wrap{max-width:1320px;margin:0 auto}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.6vw,48px)}
+h2{font-size:clamp(24px,2.6vw,30px)}
+h3{font-size:18px;margin:18px 0 6px}
+p{margin:0 0 12px}
+.sub{font-size:19px;color:var(--soft);margin-top:10px;max-width:62ch}
+.meta{font-size:14px;color:var(--soft)}
+.id{background:var(--panel);border-radius:10px;padding:18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:24px}
+.id p{grid-column:1/-1;margin:0;font-size:14px;color:var(--soft)}
+label{font-weight:500;font-size:15px;display:block;margin-bottom:4px}
+input[type=text],input[type=email],textarea,select{font:inherit;font-size:16px;width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+textarea{min-height:110px;resize:vertical;line-height:1.5}
+:focus-visible{outline:3px solid var(--intro);outline-offset:2px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.scroll{overflow-x:auto}
+nav .wrap{display:flex;gap:6px;padding:8px max(4vw,16px)}
+nav a{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:15px;white-space:nowrap}
+nav a:hover{background:var(--panel)}
+nav i{width:10px;height:10px;border-radius:50%;border:2px solid var(--soft)}
+nav i.ok{background:var(--presa);border-color:var(--presa)}
+html{scroll-padding-top:72px}
+.lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,580px);gap:36px;max-width:1320px;margin:0 auto;padding:0 max(4vw,16px)}
+.simcol{position:sticky;top:68px;align-self:start;max-height:calc(100vh - 80px);overflow:auto;padding:16px 0 24px}
+.act{border-top:1px solid var(--line);padding:clamp(26px,3vw,44px) 0}
+.act:first-child{border-top:0}
+.tag{display:inline-block;font-size:14px;font-weight:600;padding:3px 10px;border-radius:20px;margin-bottom:12px;color:#fff}
+.read{border-left:4px solid var(--c);padding:4px 0 4px 18px;margin:16px 0;max-width:68ch}
+ul.ins{margin:0 0 12px;padding-left:20px;max-width:66ch}ul.ins li{margin-bottom:4px}
+.qs{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:18px;counter-reset:q}
+.qs li{counter-increment:q}
+.qs label{display:grid;grid-template-columns:28px minmax(0,1fr);gap:6px;font-weight:500;margin-bottom:8px;max-width:68ch}
+.qs label::before{content:counter(q);font-family:Fraunces,Georgia,serif;font-weight:600;font-size:19px;color:var(--soft);line-height:1.3}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--soft)}
+button.pri,button.send{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+.sendrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.status{font-size:14px;color:var(--soft)}.status.ok{color:var(--presa)}.status.err{color:var(--depre)}
+.sim{background:var(--panel);border-radius:12px;padding:16px;display:grid;gap:14px}
+.simhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.simhead h3{margin:0 auto 0 0;font-size:19px}
+.speed{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft)}
+.speed input{width:110px}
+.view{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.world{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:#59b03c}
+.world canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.world .msg{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(15,22,27,.86);color:#fff;font-size:14px;padding:8px 10px;border-radius:6px}
+.plot{background:var(--card);border-radius:8px;display:flex;flex-direction:column}
+.fig{position:relative;flex:1;min-height:200px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.plot .cap{font-size:13px;color:var(--soft);padding:6px 10px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:4px 12px}
+.key i{display:inline-block;width:16px;border-top:3px solid;vertical-align:middle;margin-right:5px}
+.mons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.mons div{background:var(--card);border-radius:8px;padding:6px 10px}
+.mons span{display:block;font-size:13px;color:var(--soft)}
+.mons b{font-family:Fraunces,Georgia,serif;font-size:22px;font-variant-numeric:tabular-nums}
+.ctls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px}
+.ctl label{display:flex;justify-content:space-between;margin:0;font-size:14px}
+.ctl output{font-variant-numeric:tabular-nums;font-weight:600}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--ink)}
+.ctls .grp{grid-column:1/-1;font-size:13px;color:var(--soft);margin-top:4px}
+details{background:var(--card);border-radius:8px;padding:8px 12px}
+summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{color:var(--soft);font-weight:600}th:first-child,td:first-child,td:last-child,th:last-child{text-align:left}
+td:last-child{white-space:normal;min-width:120px}
+.note{font-size:14px;color:var(--soft)}
+footer{border-top:1px solid var(--line)}
+@media(max-width:1000px){.lab{grid-template-columns:minmax(0,1fr)}.simcol{position:static;max-height:none;overflow:visible;order:-1}}
+@media(max-width:560px){.id{grid-template-columns:minmax(0,1fr)}.view{grid-template-columns:minmax(0,1fr)}.mons{grid-template-columns:repeat(2,minmax(0,1fr))}.ctls{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<p class="meta" style="margin:0 0 14px">UMCE · Red FerMat 2026 · Curso MMIE701-1</p>
+<h1>Modelación basada en agentes del sistema cazador–presa</h1>
+<p class="sub">Explorando ecosistemas dinámicos mediante simulación.</p>
+<p class="meta" style="margin-top:16px">Diseño: Iván Esteban Pérez Vera (ivan.perez@umce.cl). Licencia CC BY 4.0.</p>
+<form class="id" onsubmit="return false">
+<p>Completa tus datos una vez. Se guardan en este navegador y acompañan cada envío.</p>
+<div><label for="nombre">Nombre completo</label><input type="text" id="nombre" autocomplete="name"></div>
+<div><label for="correo">Correo institucional</label><input type="email" id="correo" autocomplete="email"></div>
+<div><label for="grupo">Grupo</label><input type="text" id="grupo" placeholder="Ej.: Grupo 3"></div>
+</form>
+</div></header>
+
+<nav aria-label="Actividades"><div class="wrap scroll" id="navl"></div></nav>
+
+<div class="lab">
+<main>
+<section class="act" id="a1" style="--c:var(--intro)">
+<span class="tag" style="background:var(--intro)">Introducción</span>
+<h2>Actividad 1: ¿Qué cambia en el sistema?</h2>
+<div class="read">
+<p>En los modelos basados en agentes, los fenómenos se representan a partir de individuos que interactúan siguiendo reglas simples. Cada agente actúa de manera local: se mueve, se alimenta, se reproduce o muere.</p>
+<p>A diferencia de otros modelos matemáticos, aquí no existe una única ecuación que describa todo el sistema. El comportamiento global <b>emerge</b> de la interacción entre muchos individuos.</p>
+<p>En esta actividad observarás un ecosistema de lobos, ovejas y pasto para identificar qué elementos cambian y cómo se relacionan entre sí.</p>
+</div>
+<h3>Instrucciones</h3>
+<ul class="ins">
+<li>En el simulador, presiona <b>Setup</b> y luego <b>Go</b>.</li>
+<li>Observa hasta identificar al menos un patrón en la gráfica.</li>
+<li><b>No modifiques ningún parámetro.</b> Si ya los cambiaste, usa «Valores originales».</li>
+<li>Observa el mundo y la gráfica al mismo tiempo: el movimiento de los agentes, los cambios en las poblaciones y los valores que varían.</li>
+</ul>
+<ol class="qs" data-act="1">
+<li><label for="a1p1">¿Qué elementos del sistema cambian a medida que avanza el tiempo? Describe al menos dos y cómo cambian.</label><textarea id="a1p1"></textarea></li>
+<li><label for="a1p2">Describe cómo cambia la población de lobos en relación con la de ovejas a lo largo del tiempo (por ejemplo: antes, después o al mismo tiempo).</label><textarea id="a1p2"></textarea></li>
+</ol>
+</section>
+
+<section class="act" id="a2" style="--c:var(--exp)">
+<span class="tag" style="background:var(--exp)">Exploración</span>
+<h2>Actividad 2: ¿De qué depende lo que cambia?</h2>
+<div class="read">
+<p>En un modelo basado en agentes, el comportamiento del sistema depende de múltiples variables que afectan a los individuos y sus interacciones. Modificarlas permite identificar relaciones de causa y efecto entre los elementos del ecosistema.</p>
+</div>
+<h3>Instrucciones</h3>
+<ul class="ins">
+<li>Modifica <b>solo uno</b> de estos parámetros: número inicial de ovejas o número inicial de lobos.</li>
+<li>Presiona <b>Setup</b> y luego <b>Go</b>. Observa hasta encontrar al menos una diferencia con la ejecución anterior.</li>
+<li>Repite con otro valor del mismo parámetro. La bitácora del simulador guarda cada ejecución para que puedas compararlas.</li>
+</ul>
+<ol class="qs" data-act="2">
+<li><label for="a2p1">Al modificar una variable inicial (ovejas o lobos), ¿qué cambios observas en el comportamiento del sistema? Describe lo que ocurre.</label><textarea id="a2p1"></textarea></li>
+<li><label for="a2p2">Compara dos simulaciones donde hayas cambiado el mismo parámetro con valores distintos. ¿Qué diferencia importante observas en la evolución de las poblaciones?</label><textarea id="a2p2"></textarea></li>
+</ol>
+</section>
+
+<section class="act" id="a3" style="--c:var(--proc)">
+<span class="tag" style="background:var(--proc)">Procedimental</span>
+<h2>Actividad 3: ¿Cómo varía en el tiempo?</h2>
+<div class="read">
+<p>En los sistemas dinámicos, las poblaciones siguen ciertos patrones a lo largo del tiempo que pueden observarse en la gráfica del modelo. Analizarla permite identificar regularidades y comprender cómo varían las poblaciones.</p>
+</div>
+<h3>Instrucciones</h3>
+<ul class="ins">
+<li>Presiona <b>Setup</b> y luego <b>Go</b>. Deja correr la simulación hasta identificar al menos un ciclo completo (subida y bajada de las poblaciones). Si es necesario, repítela.</li>
+<li>Enfócate en los máximos y mínimos, en el momento en que aumentan o disminuyen y en la relación temporal entre ovejas y lobos. Recorre la gráfica con el cursor para leer los valores de cada tick.</li>
+</ul>
+<ol class="qs" data-act="3">
+<li><label for="a3p1">Identifica un momento en que la población de ovejas alcanza un máximo. ¿Qué ocurre con la población de lobos en ese mismo momento o poco después?</label><textarea id="a3p1"></textarea></li>
+<li><label for="a3p2">Modifica el parámetro de reproducción de ovejas y repite la simulación. ¿Cómo cambia la forma de la gráfica (por ejemplo, la altura de los picos o la rapidez de los cambios)?</label><textarea id="a3p2"></textarea></li>
+</ol>
+</section>
+
+<section class="act" id="a4" style="--c:var(--cons)">
+<span class="tag" style="background:var(--cons)">Consolidación</span>
+<h2>Actividad 4: ¿Qué comportamientos aparecen?</h2>
+<div class="read">
+<p>Un ecosistema no siempre se comporta de la misma manera. Según las condiciones, puede presentar crecimiento descontrolado, ciclos o la desaparición de una especie. Aquí exploraremos cómo distintas configuraciones afectan el comportamiento global.</p>
+</div>
+<h3>Instrucciones</h3>
+<ul class="ins">
+<li>Modifica uno o más parámetros (ovejas, lobos o reproducción). También puedes cambiar la versión del modelo: con pasto, las ovejas deben alimentarse para sobrevivir.</li>
+<li>Presiona <b>Setup</b> y luego <b>Go</b>, y deja correr el tiempo suficiente. Repite con distintas configuraciones.</li>
+<li>Observa si las poblaciones se mantienen, si aparecen ciclos regulares y si alguna especie desaparece.</li>
+</ul>
+<ol class="qs" data-act="4">
+<li><label for="a4p1">Encuentra una configuración en la que lobos y ovejas logren coexistir durante un tiempo prolongado. ¿Qué parámetros utilizaste?</label><textarea id="a4p1"></textarea></li>
+<li><label for="a4p2">Describe el comportamiento del sistema en esa configuración: ¿es estable, presenta ciclos o tiende a desaparecer alguna especie? Explica tu respuesta.</label><textarea id="a4p2"></textarea></li>
+</ol>
+</section>
+
+<section class="act" id="a5" style="--c:var(--ejer)">
+<span class="tag" style="background:var(--ejer)">Ejercitación</span>
+<h2>Actividad 5: ¿Por qué cambia el sistema?</h2>
+<div class="read">
+<p>En un modelo basado en agentes, el comportamiento global emerge de las acciones individuales de cada agente. Cada oveja y cada lobo sigue reglas simples (moverse, alimentarse, reproducirse o morir), pero su interacción produce ciclos, estabilidad o desaparición de especies.</p>
+</div>
+<h3>Reglas del modelo</h3>
+<ul class="ins">
+<li>Cada tick, ovejas y lobos giran al azar y avanzan un paso.</li>
+<li>Los lobos pierden 1 de energía al moverse y la recuperan al comer una oveja que esté en su misma parcela.</li>
+<li>Ovejas y lobos se reproducen según una probabilidad; la energía se reparte entre progenitor y cría.</li>
+<li>Un agente muere si su energía baja de cero. En la versión con pasto, las ovejas también gastan energía, comen pasto y pueden morir de hambre; el pasto comido vuelve a crecer después de un tiempo.</li>
+</ul>
+<h3>Instrucciones</h3>
+<ul class="ins">
+<li>Ejecuta de nuevo una configuración que hayas explorado. Pon atención a lo que ocurre cuando los lobos encuentran ovejas, cuando las ovejas consumen pasto y cuando las poblaciones aumentan o disminuyen. Activa «Mostrar energía» para ver la energía de cada agente.</li>
+</ul>
+<ol class="qs" data-act="5">
+<li><label for="a5p1">Explica por qué la población de lobos disminuye cuando hay pocas ovejas, utilizando las reglas del modelo.</label><textarea id="a5p1"></textarea></li>
+<li><label for="a5p2">¿Cómo las reglas individuales de los agentes permiten explicar los patrones globales observados en la gráfica?</label><textarea id="a5p2"></textarea></li>
+</ol>
+</section>
+</main>
+
+<aside class="simcol" aria-label="Simulador">
+<div class="sim">
+<div class="simhead">
+<h3>Simulador</h3>
+<button type="button" class="pri" id="bSetup">Setup</button>
+<button type="button" id="bGo" disabled>Go</button>
+<button type="button" id="bStep" disabled>Un tick</button>
+<label class="speed" for="spd">Velocidad<input type="range" id="spd" min="1" max="10" value="6"></label>
+</div>
+<div class="view">
+<div class="world"><canvas id="cv" aria-label="Mundo de la simulación"></canvas><div class="msg" id="wmsg">Presiona Setup para crear el ecosistema.</div></div>
+<div class="plot"><div class="fig"><svg id="gp" role="img" aria-label="Gráfica de poblaciones"></svg></div>
+<div class="cap"><span class="key"><i style="border-color:var(--presa)"></i>ovejas</span><span class="key"><i style="border-color:var(--depre)"></i>lobos</span><span class="key"><i style="border-color:var(--soft);border-top-style:dashed"></i>pasto / 4</span></div>
+<div class="cap" id="rd">Recorre la gráfica para leer valores.</div></div>
+</div>
+<div class="mons"><div><span>Ovejas</span><b id="mS">0</b></div><div><span>Lobos</span><b id="mW">0</b></div><div><span>Pasto</span><b id="mG">—</b></div><div><span>Ticks</span><b id="mT">0</b></div></div>
+<div class="ctls" id="ctls"></div>
+<div class="simhead"><label style="display:flex;align-items:center;gap:8px;margin:0;font-weight:500"><input type="checkbox" id="showE" style="width:20px;height:20px"> Mostrar energía</label><button type="button" id="bReset" style="margin-left:auto">Valores originales</button></div>
+<p class="note" style="margin:0">La versión del modelo y los números iniciales se aplican al presionar Setup; los demás parámetros cambian durante la ejecución.</p>
+<details id="bit"><summary>Bitácora de simulaciones (<span id="nRuns">0</span>)</summary><div class="scroll"><table><thead><tr><th>N.º</th><th>Versión</th><th>Ovejas</th><th>Lobos</th><th>Rep. ov.</th><th>Rep. lo.</th><th>Ticks</th><th>Máx. ov.</th><th>Máx. lo.</th><th>Resultado</th></tr></thead><tbody id="tRuns"></tbody></table></div>
+<p class="note" style="margin:8px 0 0">Las últimas ejecuciones se adjuntan automáticamente a cada envío.</p></details>
+</div>
+</aside>
+</div>
+
+<footer class="band"><div class="wrap note">
+<p>Las respuestas se guardan en este navegador mientras escribes. Solo llegan a tu profesor cuando presionas «Enviar».</p>
+<p>Simulación basada en el modelo <i>Wolf Sheep Predation</i> de Uri Wilensky (1997), NetLogo Models Library, Center for Connected Learning and Computer-Based Modeling, Northwestern University; reprogramado en JavaScript con las mismas reglas para esta guía. Puedes abrir el modelo original en <a href="https://www.netlogoweb.org/launch#https://www.netlogoweb.org/assets/modelslib/Sample%20Models/Biology/Wolf%20Sheep%20Predation.nlogox">NetLogo Web</a>.</p>
+</div></footer>
+
+<script>
+{
+/* ===== Configuración: URL de la aplicación web de Apps Script ===== */
+const ENDPOINT = 'https://script.google.com/macros/s/AKfycbwg6Iv_sNwH1Wm5dlb3kkfTBdbAu0f5a-GVoQvDBk8h70MJ0SyXI3YmNoyR1r7sDjxIgg/exec';
+const GUIA = 'Agentes Cazador-Presa MMIE701 2026';
+const PREG = 2; // preguntas por actividad
+
+const $ = id => document.getElementById(id);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const K='ab-';
+const fmt=(v,d=0)=>Number(v).toFixed(d).replace('.',',').replace('-','−');
+
+for(const id of ['nombre','correo','grupo']){const e=$(id);e.value=store.get('cp-'+id)||'';e.addEventListener('input',()=>store.set('cp-'+id,e.value))}
+for(const t of document.querySelectorAll('textarea')){t.value=store.get(K+t.id)||'';t.addEventListener('input',()=>store.set(K+t.id,t.value))}
+const titles=['Qué cambia','De qué depende','Variación en el tiempo','Comportamientos','Por qué cambia'];
+const renderNav=()=>{$('navl').innerHTML=titles.map((t,i)=>`<a href="#a${i+1}"><i class="${store.get(K+'sent-'+(i+1))?'ok':''}"></i>${i+1}. ${t}</a>`).join('')};
+renderNav();
+
+/* ================= Parámetros (valores originales del modelo de NetLogo) ================= */
+const DEF={version:'ovejas-lobos',sheep0:100,wolves0:50,sgain:4,srep:4,wgain:20,wrep:5,regrow:30};
+const SL=[['grp','Configuración inicial (se aplica con Setup)'],['sheep0','Ovejas iniciales',0,250,1],['wolves0','Lobos iniciales',0,250,1],
+  ['grp','Ovejas'],['sgain','Ganancia por comer pasto',0,50,1],['srep','Reproducción ovejas (%)',1,20,1],
+  ['grp','Lobos'],['wgain','Ganancia por comer oveja',0,100,1],['wrep','Reproducción lobos (%)',0,20,1],
+  ['grp','Pasto'],['regrow','Tiempo de rebrote del pasto',0,100,1]];
+$('ctls').innerHTML=`<div class="ctl" style="grid-column:1/-1"><label for="p-version">Versión del modelo</label><select id="p-version"><option value="ovejas-lobos">Ovejas y lobos (las ovejas no necesitan comer)</option><option value="ovejas-lobos-pasto">Ovejas, lobos y pasto</option></select></div>`+
+  SL.map(s=>s[0]==='grp'?`<div class="grp">${s[1]}</div>`:`<div class="ctl"><label for="p-${s[0]}"><span>${s[1]}</span><output id="o-${s[0]}"></output></label><input type="range" id="p-${s[0]}" min="${s[2]}" max="${s[3]}" step="${s[4]}"></div>`).join('');
+const P=()=>({version:$('p-version').value,...Object.fromEntries(SL.filter(s=>s[0]!=='grp').map(s=>[s[0],+$('p-'+s[0]).value]))});
+const loadP=o=>{$('p-version').value=o.version;for(const s of SL)if(s[0]!=='grp')$('p-'+s[0]).value=o[s[0]];showP()};
+const showP=()=>{for(const s of SL)if(s[0]!=='grp')$('o-'+s[0]).textContent=$('p-'+s[0]).value};
+let saved=null;try{saved=JSON.parse(store.get(K+'params')||'null')}catch(e){}
+loadP(saved||DEF);
+$('ctls').addEventListener('input',()=>{showP();store.set(K+'params',JSON.stringify(P()))});
+$('bReset').addEventListener('click',()=>{loadP(DEF);store.set(K+'params',JSON.stringify(DEF))});
+
+/* ================= Modelo basado en agentes (reglas de Wolf Sheep Predation) ================= */
+const W=51, NP=W*W, MAXSHEEP=10000;
+const rnd=n=>n>0?Math.floor(Math.random()*n):0;            // random n de NetLogo
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const wrap=v=>((v%W)+W)%W;
+const fd=(a,d)=>{const r=a.h*Math.PI/180;a.x=wrap(a.x+Math.sin(r)*d);a.y=wrap(a.y+Math.cos(r)*d)};
+const patch=a=>Math.floor(a.x)+Math.floor(a.y)*W;
+const move=a=>{a.h+=rnd(50)-rnd(50);fd(a,1)};                // rt random 50, lt random 50, fd 1
+
+let sheep=[],wolves=[],green=new Uint8Array(NP).fill(1),count=new Int32Array(NP),ticks=0,grassOn=false,hist=[],run=null,runs=[],running=false;
+try{runs=JSON.parse(store.get(K+'runs')||'[]')}catch(e){runs=[]}
+
+function setup(){
+  stop();const p=P();grassOn=p.version==='ovejas-lobos-pasto';
+  for(let i=0;i<NP;i++){
+    if(grassOn){green[i]=Math.random()<.5?1:0;count[i]=green[i]?p.regrow:rnd(p.regrow)}else{green[i]=1;count[i]=0}
+  }
+  sheep=Array.from({length:p.sheep0},()=>({x:Math.random()*W,y:Math.random()*W,h:Math.random()*360,e:rnd(2*p.sgain)}));
+  wolves=Array.from({length:p.wolves0},()=>({x:Math.random()*W,y:Math.random()*W,h:Math.random()*360,e:rnd(2*p.wgain)}));
+  ticks=0;hist=[[0,sheep.length,wolves.length,grassOn?grassCount()/4:null]];
+  run={n:runs.length+1,version:grassOn?'con pasto':'sin pasto',sheep0:p.sheep0,wolves0:p.wolves0,srep:p.srep,wrep:p.wrep,sgain:p.sgain,wgain:p.wgain,regrow:p.regrow,ticks:0,maxS:sheep.length,maxW:wolves.length,ext:''};
+  runs.push(run);saveRuns();
+  $('wmsg').hidden=true;$('bGo').disabled=false;$('bStep').disabled=false;
+  render();monitors();drawPlot();renderRuns();
+}
+const grassCount=()=>{let c=0;for(let i=0;i<NP;i++)c+=green[i];return c};
+
+function tick(){
+  const p=P();
+  if(!sheep.length&&!wolves.length){halt('No quedan agentes: el ecosistema se extinguió.');return}
+  if(!wolves.length&&sheep.length>MAXSHEEP){halt('Sin lobos, las ovejas superaron 10 000: «las ovejas heredaron la Tierra».');return}
+  // --- ovejas: se mueven, (con pasto) gastan energía, comen y pueden morir; luego se reproducen
+  const born=[];
+  for(const a of shuffle(sheep)){
+    move(a);
+    if(grassOn){a.e-=1;const i=patch(a);if(green[i]){green[i]=0;a.e+=p.sgain}if(a.e<0){a.dead=1;continue}}
+    if(Math.random()*100<p.srep){a.e/=2;const c={x:a.x,y:a.y,h:a.h+Math.random()*360,e:a.e};fd(c,1);born.push(c)}
+  }
+  sheep=sheep.filter(a=>!a.dead).concat(born);
+  // --- índice de ovejas por parcela (para "sheep-here")
+  const here=new Map();for(const s of sheep){const i=patch(s);let l=here.get(i);if(!l)here.set(i,l=[]);l.push(s)}
+  // --- lobos: se mueven, pierden energía, comen una oveja de su parcela, pueden morir y se reproducen
+  const wb=[];
+  for(const w of shuffle(wolves)){
+    move(w);w.e-=1;
+    const l=here.get(patch(w));
+    if(l&&l.length){const k=rnd(l.length),prey=l[k];l[k]=l[l.length-1];l.pop();prey.dead=1;w.e+=p.wgain}
+    if(w.e<0){w.dead=1;continue}
+    if(Math.random()*100<p.wrep){w.e/=2;const c={x:w.x,y:w.y,h:w.h+Math.random()*360,e:w.e};fd(c,1);wb.push(c)}
+  }
+  wolves=wolves.filter(w=>!w.dead).concat(wb);sheep=sheep.filter(s=>!s.dead);
+  // --- el pasto comido vuelve a crecer tras la cuenta regresiva
+  if(grassOn)for(let i=0;i<NP;i++)if(!green[i]){if(count[i]<=0){green[i]=1;count[i]=p.regrow}else count[i]--}
+  ticks++;hist.push([ticks,sheep.length,wolves.length,grassOn?grassCount()/4:null]);
+  run.ticks=ticks;run.maxS=Math.max(run.maxS,sheep.length);run.maxW=Math.max(run.maxW,wolves.length);
+  if(!wolves.length&&!run.extW)run.extW=ticks;
+  if(!sheep.length&&!run.extS)run.extS=ticks;
+}
+const outcome=r=>{const t=[];if(r.extS)t.push(`ovejas extintas en tick ${r.extS}`);if(r.extW)t.push(`lobos extintos en tick ${r.extW}`);if(r.ext)t.push(r.ext);return t.length?t.join('; '):(r.ticks?'coexisten':'sin ejecutar')};
+function halt(m){run.ext=m.includes('heredaron')?'ovejas sin control':'';stop();$('wmsg').textContent=m;$('wmsg').hidden=false;$('bGo').disabled=true;$('bStep').disabled=true;saveRuns();renderRuns()}
+
+/* ================= Ejecución continua (Go funciona como botón "forever") ================= */
+const SPEEDS=[0.05,0.1,0.2,0.35,0.6,1,2,4,8,16];
+let acc=0,last=0;
+function loop(){
+  if(!running)return;
+  acc+=SPEEDS[+$('spd').value-1];let n=0;
+  while(acc>=1&&running&&n<32){tick();acc-=1;n++}
+  render();monitors();
+  const now=performance.now();if(now-last>120){drawPlot();last=now}
+  if(n&&ticks%25===0){saveRuns();renderRuns()}
+  requestAnimationFrame(loop);
+}
+function start(){if(!run)return;running=true;$('bGo').textContent='Pausa';$('bGo').classList.add('pri');$('bSetup').classList.remove('pri');requestAnimationFrame(loop)}
+function stop(){running=false;$('bGo').textContent='Go';$('bGo').classList.remove('pri');$('bSetup').classList.add('pri');drawPlot();if(run){saveRuns();renderRuns()}}
+$('bSetup').addEventListener('click',setup);
+$('bGo').addEventListener('click',()=>running?stop():start());
+$('bStep').addEventListener('click',()=>{stop();tick();render();monitors();drawPlot()});
+
+/* ================= Dibujo del mundo ================= */
+const cv=$('cv'),cx=cv.getContext('2d'),pc=document.createElement('canvas');pc.width=pc.height=W;
+const pctx=pc.getContext('2d'),img=pctx.createImageData(W,W);
+function render(){
+  const d=Math.min(window.devicePixelRatio||1,2),S=Math.round(cv.clientWidth*d);if(!S)return;
+  if(cv.width!==S){cv.width=cv.height=S}
+  for(let i=0;i<NP;i++){const x=i%W,y=W-1-Math.floor(i/W),o=(y*W+x)*4;
+    if(green[i]){img.data[o]=89;img.data[o+1]=176;img.data[o+2]=60}else{img.data[o]=157;img.data[o+1]=110;img.data[o+2]=72}img.data[o+3]=255}
+  pctx.putImageData(img,0,0);cx.imageSmoothingEnabled=false;cx.drawImage(pc,0,0,S,S);
+  const u=S/W,X=a=>a.x*u,Y=a=>S-a.y*u,many=sheep.length>2500;
+  cx.fillStyle='#fff';cx.strokeStyle='rgba(0,0,0,.45)';cx.lineWidth=Math.max(.5,u*.08);cx.beginPath();
+  for(const s of sheep){if(many){cx.rect(X(s)-u*.35,Y(s)-u*.35,u*.7,u*.7)}else{cx.moveTo(X(s)+u*.42,Y(s));cx.arc(X(s),Y(s),u*.42,0,7)}}
+  cx.fill();if(!many)cx.stroke();
+  cx.fillStyle='#1d2328';cx.beginPath();
+  for(const w of wolves){const r=w.h*Math.PI/180,sx=Math.sin(r),sy=-Math.cos(r),x=X(w),y=Y(w),L=u*.95;
+    cx.moveTo(x+sx*L,y+sy*L);cx.lineTo(x-sx*L*.7-sy*L*.55,y-sy*L*.7+sx*L*.55);cx.lineTo(x-sx*L*.7+sy*L*.55,y-sy*L*.7-sx*L*.55);cx.closePath()}
+  cx.fill();
+  if($('showE').checked&&wolves.length+sheep.length<600){cx.font=`${Math.max(9,u*.8)}px Instrument Sans,sans-serif`;cx.fillStyle='#0b3c8c';
+    for(const w of wolves)cx.fillText(Math.round(w.e),X(w)+u*.7,Y(w)-u*.4);if(grassOn)for(const s of sheep)cx.fillText(Math.round(s.e),X(s)+u*.5,Y(s)-u*.4)}
+}
+const roW=new ResizeObserver(render);roW.observe(cv);
+$('showE').addEventListener('change',render);
+function monitors(){$('mS').textContent=sheep.length;$('mW').textContent=wolves.length;$('mG').textContent=grassOn?grassCount():'—';$('mT').textContent=ticks}
+
+/* ================= Gráfica de poblaciones con lectura al recorrer ================= */
+const gp=$('gp');let hover=null;
+const nice=(a,b,n)=>{const s=(b-a)/n||1,m=10**Math.floor(Math.log10(s)),r=s/m,st=(r<1.5?1:r<3?2:r<7?5:10)*m,o=[];for(let v=Math.ceil(a/st)*st;v<=b+1e-9;v+=st)o.push(+v.toFixed(6));return o};
+function drawPlot(){
+  const Wd=gp.clientWidth,H=gp.clientHeight;if(!Wd||!H)return;
+  const m={l:40,r:10,t:12,b:26},xmax=Math.max(100,ticks);
+  let ymax=10;for(const h of hist)ymax=Math.max(ymax,h[1],h[2],h[3]||0);ymax=Math.ceil(ymax*1.08);
+  const X=t=>m.l+t/xmax*(Wd-m.l-m.r),Y=v=>m.t+(1-v/ymax)*(H-m.t-m.b);
+  const step=Math.max(1,Math.ceil(hist.length/900)),pts=hist.filter((h,i)=>i%step===0||i===hist.length-1);
+  const line=(k,c,dash)=>pts.some(h=>h[k]!=null)?`<path d="${pts.map((h,i)=>(i?'L':'M')+X(h[0]).toFixed(1)+' '+Y(h[k]).toFixed(1)).join('')}" fill="none" stroke="${c}" stroke-width="2.2" ${dash?'stroke-dasharray="5 4"':''}/>`:'';
+  let s='';
+  for(const v of nice(0,ymax,4))s+=`<line x1="${m.l}" x2="${Wd-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--soft)">${fmt(v)}</text>`;
+  for(const t of nice(0,xmax,4))s+=`<text x="${X(t)}" y="${H-m.b+16}" text-anchor="middle" font-size="11" fill="var(--soft)">${fmt(t)}</text>`;
+  s+=`<line x1="${m.l}" x2="${Wd-m.r}" y1="${H-m.b}" y2="${H-m.b}" stroke="var(--soft)"/>`;
+  s+=line(3,'var(--soft)',1)+line(1,'var(--presa)')+line(2,'var(--depre)');
+  if(hover!=null&&hist.length){const t=Math.max(0,Math.min(ticks,Math.round((hover-m.l)/(Wd-m.l-m.r)*xmax))),h=hist[t]||hist[hist.length-1];
+    s+=`<line x1="${X(h[0])}" x2="${X(h[0])}" y1="${m.t}" y2="${H-m.b}" stroke="var(--soft)" stroke-dasharray="2 3"/><circle cx="${X(h[0])}" cy="${Y(h[1])}" r="4" fill="var(--presa)"/><circle cx="${X(h[0])}" cy="${Y(h[2])}" r="4" fill="var(--depre)"/>`;
+    $('rd').innerHTML=`<b>Tick ${h[0]}</b>: ovejas ${h[1]}, lobos ${h[2]}${h[3]!=null?', pasto '+Math.round(h[3]*4):''}`}
+  gp.innerHTML=s;gp._m=m;
+}
+const mv=e=>{const r=gp.getBoundingClientRect();hover=e.clientX-r.left;drawPlot()};
+gp.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)mv(e)});
+gp.addEventListener('pointerdown',e=>{gp.setPointerCapture(e.pointerId);mv(e)});
+const roP=new ResizeObserver(drawPlot);roP.observe(gp);
+
+/* ================= Bitácora ================= */
+function saveRuns(){runs=runs.slice(-30);store.set(K+'runs',JSON.stringify(runs))}
+function renderRuns(){$('nRuns').textContent=runs.length;
+  $('tRuns').innerHTML=runs.slice().reverse().map(r=>`<tr><td>${r.n}</td><td>${r.version}</td><td>${r.sheep0}</td><td>${r.wolves0}</td><td>${r.srep}%</td><td>${r.wrep}%</td><td>${r.ticks}</td><td>${r.maxS}</td><td>${r.maxW}</td><td>${outcome(r)}</td></tr>`).join('')}
+renderRuns();
+const runText=r=>`#${r.n} ${r.version}: ovejas0=${r.sheep0}, lobos0=${r.wolves0}, rep. ovejas=${r.srep}%, rep. lobos=${r.wrep}%, ganancia ov.=${r.sgain}, ganancia lo.=${r.wgain}${r.version==='con pasto'?', rebrote='+r.regrow:''}; ${r.ticks} ticks; máx. ovejas ${r.maxS}, máx. lobos ${r.maxW}; ${outcome(r)}`;
+
+/* ================= Envío de respuestas ================= */
+for(const ol of document.querySelectorAll('.qs')){const n=ol.dataset.act,st=store.get(K+'sent-'+n);
+  ol.insertAdjacentHTML('afterend',`<div class="sendrow"><button type="button" class="send" data-n="${n}">Enviar respuestas de la actividad ${n}</button><button type="button" data-copy="${n}">Copiar mis respuestas</button><span class="status" id="st${n}" aria-live="polite">${st?'Enviada el '+st+'. Puedes volver a enviarla si la corriges.':''}</span></div>`)}
+const payload=n=>{const q=i=>($(`a${n}p${i}`)||{value:''}).value.trim();
+  return{guia:GUIA,actividad:'Actividad '+n,nombre:$('nombre').value.trim(),correo:$('correo').value.trim(),grupo:$('grupo').value.trim(),
+    p1:q(1),p2:q(2),p3:'',contexto:runs.slice(-6).map(runText).join(' | ')||'Sin simulaciones registradas'}};
+const say=(n,t,c)=>{const e=$('st'+n);e.textContent=t;e.className='status '+(c||'')};
+document.addEventListener('click',async e=>{
+  const c=e.target.closest('[data-copy]');
+  if(c){const d=payload(c.dataset.copy),t=`${d.actividad} (${d.nombre}, ${d.grupo})\n1. ${d.p1}\n2. ${d.p2}\nSimulaciones: ${d.contexto}`;
+    try{await navigator.clipboard.writeText(t);say(c.dataset.copy,'Respuestas copiadas.','ok')}catch(err){say(c.dataset.copy,'El navegador no permitió copiar. Selecciona el texto y cópialo a mano.','err')}return}
+  const b=e.target.closest('button.send');if(!b)return;const n=b.dataset.n,d=payload(n);
+  if(!d.nombre||!d.correo){say(n,'Completa tu nombre y correo al inicio de la página antes de enviar.','err');$('nombre').focus();return}
+  if(!d.p1&&!d.p2){say(n,'Escribe al menos una respuesta antes de enviar.','err');return}
+  if(!ENDPOINT){say(n,'El envío aún no está activado en esta copia. Usa «Copiar mis respuestas».','err');return}
+  b.disabled=true;say(n,'Enviando…');
+  try{await fetch(ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)});
+    const h=new Date().toLocaleString('es-CL',{dateStyle:'short',timeStyle:'short'});store.set(K+'sent-'+n,h);renderNav();say(n,'Enviada el '+h+'. Puedes volver a enviarla si la corriges.','ok')}
+  catch(err){say(n,'No se pudo enviar. Revisa tu conexión e inténtalo otra vez; tus respuestas siguen guardadas.','err')}
+  finally{b.disabled=false}
+});
+render();drawPlot();
+}
+</script>
+</body>
+</html>
