@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El modelo Cazador–Presa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: guía de trabajo universitaria, serena y clara; se lee y se responde en la misma página.
+   IDEA: un cuaderno de campo ecológico: cada actividad es una ficha con lectura, recurso vivo y preguntas.
+   PICTURE: las curvas presa (verde) y depredador (rojo) en vivo; el simulador con plano de fases en la Actividad 5.
+   COLOUR and TYPE: blanco y tinta pizarra; verde presa, rojo depredador; los colores de fase de Balda marcan cada actividad. Fraunces + Instrument Sans.
+   LAYOUT: encabezado, identificación, índice de actividades con estado; fichas en una columna; recursos a todo el ancho. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f161b);--ink:light-dark(#17232c,#e7edf1);--soft:light-dark(#5a6874,#97a7b3);
+--line:light-dark(#e1e7eb,#23313b);--panel:light-dark(#f3f6f7,#141e25);--card:light-dark(#ffffff,#0f161b);
+--presa:light-dark(#2f8a4c,#6cc788);--depre:light-dark(#c2453b,#ff7d70);
+--exp:light-dark(#b8433b,#f08a80);--proc:light-dark(#5f8a2a,#a6cf6a);--ejer:light-dark(#1f88a3,#6cc9e0);--intro:light-dark(#2b5fab,#8ab4f0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:980px;margin:0 auto}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,50px)}
+h2{font-size:clamp(25px,3vw,32px)}
+h3{font-size:19px;margin:22px 0 8px}
+p{margin:0 0 12px}
+.sub{font-size:19px;color:var(--soft);margin-top:10px;max-width:60ch}
+.meta{font-size:14px;color:var(--soft);margin-top:18px}
+.id{background:var(--panel);border-radius:10px;padding:20px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:26px}
+.id p{grid-column:1/-1;margin:0;font-size:14px;color:var(--soft)}
+label{font-weight:500;font-size:15px;display:block;margin-bottom:4px}
+input[type=text],input[type=email],input[type=number],textarea,select{font:inherit;font-size:16px;width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+textarea{min-height:110px;resize:vertical;line-height:1.5}
+:focus-visible{outline:3px solid var(--intro);outline-offset:2px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.scroll{overflow-x:auto}
+nav .wrap{display:flex;gap:6px;padding:8px max(5vw,16px)}
+nav a{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:15px;white-space:nowrap}
+nav a:hover{background:var(--panel)}
+nav i{width:10px;height:10px;border-radius:50%;border:2px solid var(--soft)}
+nav i.ok{background:var(--presa);border-color:var(--presa)}
+html{scroll-padding-top:72px}
+.act{border-top:1px solid var(--line)}
+.tag{display:inline-block;font-size:14px;font-weight:600;padding:3px 10px;border-radius:20px;margin-bottom:12px;color:#fff}
+.read{border-left:4px solid var(--c);padding:4px 0 4px 18px;margin:18px 0;max-width:70ch}
+.fig{position:relative;min-height:340px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px}
+.figcap{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--soft);padding:10px 16px;border-top:1px solid var(--line)}
+.figcap b{font-weight:500;color:var(--ink)}
+.key i{display:inline-block;width:20px;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--soft)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.send{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.qs{list-style:none;padding:0;margin:0;display:grid;gap:18px;counter-reset:q}
+.qs li{counter-increment:q}
+.qs label{display:grid;grid-template-columns:28px minmax(0,1fr);gap:6px;font-weight:500;margin-bottom:8px;max-width:70ch}
+.qs label::before{content:counter(q);font-family:Fraunces,Georgia,serif;font-weight:600;font-size:19px;color:var(--soft);line-height:1.3}
+.sendrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.status{font-size:14px;color:var(--soft)}
+.status.ok{color:var(--presa)}.status.err{color:var(--depre)}
+.eq{font-family:Fraunces,Georgia,serif;font-size:clamp(20px,2.4vw,26px);display:flex;flex-wrap:wrap;gap:8px 48px;justify-content:center;padding:18px;background:var(--panel);border-radius:10px;margin:14px 0}
+.eq span{white-space:nowrap}
+.params{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 24px;padding:0;list-style:none;margin:0 0 12px}
+.calc{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;background:var(--panel);border-radius:10px;padding:18px;margin:16px 0}
+.calc .out{display:grid;gap:10px}
+.calc .row{background:var(--card);border-radius:8px;padding:10px 14px;font-variant-numeric:tabular-nums}
+.calc .row b{font-family:Fraunces,Georgia,serif;font-size:20px}
+.sim{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:12px}
+#ctls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 22px}#ctls .eqpt{grid-column:1/-1;order:9}
+.figs{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px}
+.ctl{display:grid;gap:4px;margin-bottom:6px}
+.ctl label{display:flex;justify-content:space-between;margin:0}
+.ctl output{font-variant-numeric:tabular-nums;font-weight:600}
+.ctl small{color:var(--soft);font-size:13px;line-height:1.3}
+input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--ink)}
+.panel{background:var(--panel);border-radius:10px;padding:16px}
+.eqpt{font-size:14px;color:var(--soft);margin:10px 0 0}
+.note{font-size:14px;color:var(--soft)}
+@media(max-width:900px){.figs{grid-template-columns:minmax(0,1fr)}#ctls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.id{grid-template-columns:minmax(0,1fr)}.calc{grid-template-columns:minmax(0,1fr)}.params{grid-template-columns:minmax(0,1fr)}#ctls{grid-template-columns:minmax(0,1fr)}.fig{min-height:290px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<p class="meta" style="margin:0 0 14px">UMCE · Red FerMat 2026 · Curso MMIE701-1</p>
+<h1>El modelo Cazador–Presa</h1>
+<p class="sub">Desde la observación de ciclos poblacionales hacia un modelo matemático continuo.</p>
+<p class="meta">Diseño: Iván Esteban Pérez Vera (ivan.perez@umce.cl). Licencia CC BY 4.0.</p>
+<form class="id" id="idForm" autocomplete="on" onsubmit="return false">
+<p>Completa tus datos una vez. Se guardan en este navegador y acompañan cada envío.</p>
+<div><label for="nombre">Nombre completo</label><input type="text" id="nombre" autocomplete="name"></div>
+<div><label for="correo">Correo institucional</label><input type="email" id="correo" autocomplete="email"></div>
+<div><label for="grupo">Grupo</label><input type="text" id="grupo" placeholder="Ej.: Grupo 3"></div>
+</form>
+</div></header>
+
+<nav aria-label="Actividades"><div class="wrap scroll" id="navl"></div></nav>
+
+<main>
+<section class="band act" id="a1" style="--c:var(--intro)"><div class="wrap">
+<span class="tag" style="background:var(--intro)">Introducción</span>
+<h2>Actividad 1: Equilibrio ecológico y pregunta guía</h2>
+<div class="read">
+<p>En ecología, el <b>equilibrio</b> no significa que las poblaciones permanezcan constantes, sino que el sistema mantiene cierta <b>estabilidad dinámica</b>: las especies pueden aumentar o disminuir, pero continúan coexistiendo en el tiempo.</p>
+<p>Una de las interacciones más estudiadas es la relación <b>cazador–presa</b>. Si hay muchas presas, los depredadores tienen más alimento y su población puede crecer; si los depredadores aumentan demasiado, la población de presas puede disminuir.</p>
+<p>Estas interacciones generan <b>cambios en el tiempo</b> que a veces producen <b>ciclos poblacionales</b>. Comprender estos patrones ha llevado a construir <b>modelos matemáticos</b> que permiten describirlos y analizarlos.</p>
+</div>
+<p><b>En grupo:</b> definan con sus palabras qué entienden por equilibrio; no solo «estar constante», sino cómo se sostiene.</p>
+<ol class="qs" data-act="1">
+<li><label for="a1p1">¿Qué condiciones permitirían que ambas especies (presa y depredador) coexistan sin extinguirse?</label><textarea id="a1p1"></textarea></li>
+<li><label for="a1p2">Si aumenta la cantidad de presas, ¿qué esperarías que ocurra con los depredadores después de un tiempo? Explica el «retraso».</label><textarea id="a1p2"></textarea></li>
+<li><label for="a1p3">¿Qué crees que el modelo matemático debería incluir para representar esta relación de forma razonable?</label><textarea id="a1p3"></textarea></li>
+</ol>
+</div></section>
+
+<section class="band act" id="a2" style="--c:var(--exp)"><div class="wrap">
+<span class="tag" style="background:var(--exp)">Exploración</span>
+<h2>Actividad 2: Presas sin depredadores</h2>
+<div class="read">
+<p>Si una población de presas vive en un ambiente sin depredadores, es común observar un <b>crecimiento rápido</b>: hay alimento, espacio y oportunidades de reproducción.</p>
+<p>Ese crecimiento no puede continuar indefinidamente. Aparecen <b>factores limitantes</b> (alimento, espacio, competencia, enfermedades) y el crecimiento pasa a depender también del <b>tamaño de la población</b>, desacelerándose hasta acercarse a un nivel máximo que el ambiente puede sostener.</p>
+</div>
+<h3>Recurso: población de presas durante 24 meses</h3>
+<div class="card"><div class="fig"><svg id="g2" role="img" aria-label="Crecimiento de la población de presas sin depredadores"></svg></div>
+<div class="figcap"><span class="key"><i style="border-color:var(--presa)"></i>Población de presas</span><span class="key"><i style="border-color:var(--soft);border-top-style:dashed"></i>Nivel máximo que sostiene el ambiente</span><span id="r2"><b>Recorre el gráfico</b> para leer valores.</span></div></div>
+<ol class="qs" data-act="2" style="margin-top:22px">
+<li><label for="a2p1">Describe el comportamiento global de la curva: ¿crece siempre igual?, ¿se estabiliza?, ¿oscila?</label><textarea id="a2p1"></textarea></li>
+<li><label for="a2p2">Si tuvieras que inventar una regla «de cambio» para la población, ¿qué variables incluirías además del tiempo?</label><textarea id="a2p2"></textarea></li>
+<li><label for="a2p3">¿Qué evidencia en la gráfica te hace pensar que existe (o no) una capacidad de carga?</label><textarea id="a2p3"></textarea></li>
+</ol>
+</div></section>
+
+<section class="band act" id="a3" style="--c:var(--exp)"><div class="wrap">
+<span class="tag" style="background:var(--exp)">Exploración</span>
+<h2>Actividad 3: Interacción presa–depredador</h2>
+<div class="read"><p>Cuando hay depredadores, muchas veces aparecen <b>ciclos</b>: primero crece la presa, luego (con retraso) crece el depredador, después disminuye la presa y luego el depredador. Lo importante aquí es identificar <b>regularidades</b> antes de formalizar ecuaciones.</p></div>
+<h3>Recurso: conejos y zorros</h3>
+<div class="seg" role="group" aria-label="Ventana de tiempo" id="win"></div>
+<div class="card"><div class="fig"><svg id="g3" role="img" aria-label="Evolución de conejos y zorros"></svg></div>
+<div class="figcap"><span class="key"><i style="border-color:var(--presa)"></i>Conejos (presas)</span><span class="key"><i style="border-color:var(--depre)"></i>Zorros (depredadores)</span><span id="r3"><b>Recorre el gráfico</b> para leer valores.</span></div></div>
+<ol class="qs" data-act="3" style="margin-top:22px">
+<li><label for="a3p1">Identifica un ciclo: marca (aprox.) un máximo de presas y el máximo siguiente. ¿Qué pasa con los depredadores entre esos dos puntos?</label><textarea id="a3p1"></textarea></li>
+<li><label for="a3p2">¿En qué intervalo se ve más claro el «retraso» del depredador? Explica con palabras.</label><textarea id="a3p2"></textarea></li>
+<li><label for="a3p3">Si tuvieras que elegir una sola idea clave para explicar el ciclo, ¿cuál sería? (Ej.: alimento, presión de caza, reproducción.)</label><textarea id="a3p3"></textarea></li>
+</ol>
+</div></section>
+
+<section class="band act" id="a4" style="--c:var(--proc)"><div class="wrap">
+<span class="tag" style="background:var(--proc)">Procedimental</span>
+<h2>Actividad 4: Del fenómeno a tasas de cambio (Lotka–Volterra)</h2>
+<div class="read"><p>En vez de describir cómo se ve la curva, proponemos <b>reglas de cambio</b>. Cada ecuación se lee como <i>tasa de cambio = ganancia − pérdida</i>.</p></div>
+<div class="eq"><span>dx/dt = αx − βxy</span><span>dy/dt = δxy − γy</span></div>
+<p>x(t) = presas, y(t) = depredadores.</p>
+<ul class="params">
+<li><b>α</b>: crecimiento de presas sin depredador.</li>
+<li><b>β</b>: intensidad de encuentros o captura.</li>
+<li><b>δ</b>: eficiencia para convertir presas en nuevos depredadores.</li>
+<li><b>γ</b>: muerte natural del depredador sin presas.</li>
+</ul>
+<h3>Calculadora de tasas</h3>
+<p class="note">Usa los parámetros de la Actividad 3: α = 0,25; β = 0,02; δ = 0,0125; γ = 0,2. Elige un estado del ecosistema y observa la ganancia, la pérdida y la tasa resultante.</p>
+<div class="calc">
+<div><label for="cx">Presas x</label><input type="number" id="cx" value="40" min="0" step="1">
+<label for="cy" style="margin-top:10px">Depredadores y</label><input type="number" id="cy" value="9" min="0" step="1"></div>
+<div class="out" aria-live="polite"><div class="row" id="ox"></div><div class="row" id="oy"></div></div>
+</div>
+<ol class="qs" data-act="4">
+<li><label for="a4p1">Explica con palabras qué significa el término βxy en el ecosistema (no solo «multiplicación»).</label><textarea id="a4p1"></textarea></li>
+<li><label for="a4p2">¿Qué tendría que pasar con x e y para que la población de presas no cambie en ese instante? (Idea de equilibrio o nulclina.)</label><textarea id="a4p2"></textarea></li>
+<li><label for="a4p3">Si duplicas α manteniendo todo lo demás, ¿qué cambio cualitativo esperarías en la dinámica? (Amplitud, rapidez, etc.)</label><textarea id="a4p3"></textarea></li>
+</ol>
+</div></section>
+
+<section class="band act" id="a5" style="--c:var(--ejer)"><div class="wrap">
+<span class="tag" style="background:var(--ejer)">Ejercitación</span>
+<h2>Actividad 5: Explorar, validar y ajustar con simulación</h2>
+<div class="read"><p>Usa el simulador para observar ciclos en el tiempo, comparar escenarios variando parámetros y discutir cuándo el modelo tiene sentido ecológico y cuándo no. La tecnología es aquí un <b>mediador</b> para comparar, interpretar y argumentar. Al enviar, se registran también los parámetros que estés usando.</p></div>
+<div class="seg" role="group" aria-label="Escenarios" id="esc"></div>
+<div class="sim">
+<div class="figs">
+<div class="card"><div class="fig"><svg id="g5" role="img" aria-label="Evolución temporal del modelo"></svg></div><div class="figcap"><span class="key"><i style="border-color:var(--presa)"></i>Presas x(t)</span><span class="key"><i style="border-color:var(--depre)"></i>Depredadores y(t)</span></div></div>
+<div class="card"><div class="fig"><svg id="g5p" role="img" aria-label="Plano de fases"></svg></div><div class="figcap"><span><b>Plano de fases</b>: círculo, condición inicial; cruz, equilibrio.</span></div></div>
+</div>
+<div class="panel" id="ctls"><p class="eqpt" id="eqpt"></p></div>
+</div>
+<ol class="qs" data-act="5" style="margin-top:24px">
+<li><label for="a5p1">Describe un cambio visible al variar un parámetro: ¿qué cambió (amplitud, periodo, estabilidad, extinción numérica)?</label><textarea id="a5p1"></textarea></li>
+<li><label for="a5p2">¿Qué escenario te parece «menos ecológico» y por qué? (Criterio fenomenológico, no solo «se ve feo».)</label><textarea id="a5p2"></textarea></li>
+<li><label for="a5p3">Propón una mejora del modelo continuo para acercarlo a la realidad (p. ej., refugio, capacidad de carga, respuesta funcional) y explica qué término cambiarías.</label><textarea id="a5p3"></textarea></li>
+</ol>
+</div></section>
+</main>
+<footer class="band" style="padding-top:0"><div class="wrap note">Las respuestas se guardan en este navegador mientras escribes. Solo llegan a tu profesor cuando presionas «Enviar».</div></footer>
+
+<script>
+{
+/* ===== Configuración: pega aquí la URL de tu aplicación web de Apps Script ===== */
+const ENDPOINT = 'https://script.google.com/a/macros/umce.cl/s/AKfycbwg6Iv_sNwH1Wm5dlb3kkfTBdbAu0f5a-GVoQvDBk8h70MJ0SyXI3YmNoyR1r7sDjxIgg/exec';
+const GUIA = 'Cazador-Presa MMIE701 2026';
+
+const $ = id => document.getElementById(id);
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const fmt = (v,d=1) => Number(v).toFixed(d).replace('.',',').replace('-','−');
+
+/* ---- identificación y borradores ---- */
+for (const id of ['nombre','correo','grupo']) {const e=$(id);e.value=store.get('cp-'+id)||'';e.addEventListener('input',()=>store.set('cp-'+id,e.value))}
+for (const t of document.querySelectorAll('textarea')) {t.value=store.get('cp-'+t.id)||'';t.addEventListener('input',()=>store.set('cp-'+t.id,t.value))}
+
+/* ---- navegación con estado ---- */
+const titles=['Equilibrio','Sin depredadores','Interacción','Tasas de cambio','Simulación'];
+const renderNav=()=>{$('navl').innerHTML=titles.map((t,i)=>`<a href="#a${i+1}"><i class="${store.get('cp-sent-'+(i+1))?'ok':''}"></i>${i+1}. ${t}</a>`).join('')};
+renderNav();
+
+/* ---- integrador RK4 ---- */
+const rk4=(f,y0,T,n)=>{const h=T/n,out=[[0,...y0]];let y=y0.slice();for(let i=1;i<=n;i++){const k1=f(y),k2=f(y.map((v,j)=>v+h/2*k1[j])),k3=f(y.map((v,j)=>v+h/2*k2[j])),k4=f(y.map((v,j)=>v+h*k3[j]));y=y.map((v,j)=>Math.max(0,v+h/6*(k1[j]+2*k2[j]+2*k3[j]+k4[j])));out.push([i*h,...y])}return out};
+const LV=p=>z=>[p.a*z[0]-p.b*z[0]*z[1],p.d*z[0]*z[1]-p.g*z[1]];
+
+const nice=(a,b,n)=>{const s=(b-a)/n||1,m=10**Math.floor(Math.log10(s)),r=s/m,st=(r<1.5?1:r<3?2:r<7?5:10)*m,o=[];for(let v=Math.ceil(a/st)*st;v<=b+1e-9;v+=st)o.push(+v.toFixed(6));return o};
+
+/* ---- gráfico de líneas genérico con lectura al recorrer ---- */
+function chart(svg,get,opt){
+  let hover=null;
+  const draw=()=>{
+    const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+    const {series,xmax,ymax,ref,xl,yl}=get(),narrow=W<480,m={l:narrow?38:52,r:14,t:16,b:narrow?32:44};
+    const X=t=>m.l+t/xmax*(W-m.l-m.r),Y=v=>m.t+(1-v/ymax)*(H-m.t-m.b);
+    let s='';
+    for(const v of nice(0,ymax,narrow?4:5))s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l-8}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--soft)">${fmt(v,0)}</text>`;
+    for(const t of nice(0,xmax,narrow?4:8))s+=`<text x="${X(t)}" y="${H-m.b+18}" text-anchor="middle" font-size="12" fill="var(--soft)">${fmt(t,0)}</text>`;
+    s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}" stroke="var(--soft)"/>`;
+    if(!narrow)s+=`<text x="${W-m.r}" y="${H-6}" text-anchor="end" font-size="13" fill="var(--soft)">${xl}</text><text x="${m.l}" y="${m.t-4}" font-size="13" fill="var(--soft)" dx="4">${yl}</text>`;
+    if(ref!=null)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(ref)}" y2="${Y(ref)}" stroke="var(--soft)" stroke-dasharray="6 5"/>`;
+    for(const se of series)s+=`<path d="${se.pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="${se.c}" stroke-width="3" stroke-linejoin="round"/>`;
+    if(hover!=null){const t=Math.max(0,Math.min(xmax,(hover-m.l)/(W-m.l-m.r)*xmax));s+=`<line x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--soft)" stroke-dasharray="2 3"/>`;
+      const vals=series.map(se=>{const p=se.pts.reduce((a,b)=>Math.abs(b[0]-t)<Math.abs(a[0]-t)?b:a);s+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="5" fill="${se.c}" stroke="var(--card)" stroke-width="2"/>`;return `${se.n}: ${fmt(p[1])}`});
+      if(opt.out)opt.out.innerHTML=`<b>Mes ${fmt(t)}</b> ${vals.join(' · ')}`}
+    svg.innerHTML=s;svg._m=m;
+  };
+  const mv=e=>{const r=svg.getBoundingClientRect();hover=e.clientX-r.left;draw()};
+  if(opt.out){svg.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)mv(e)});svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);mv(e)})}
+  const ro=new ResizeObserver(draw);ro.observe(svg);return draw;
+}
+
+/* ---- Actividad 2: crecimiento logístico ---- */
+const K=100,r=0.2,P0=8,logi=[];for(let t=0;t<=24;t+=0.1)logi.push([t,K/(1+(K/P0-1)*Math.exp(-r*t))]);
+chart($('g2'),()=>({series:[{pts:logi,c:'var(--presa)',n:'Presas'}],xmax:24,ymax:110,ref:K,xl:'Tiempo (meses)',yl:'Población'}),{out:$('r2')});
+
+/* ---- Actividad 3: conejos y zorros con ventana ajustable ---- */
+const P3={a:0.25,b:0.02,d:0.0125,g:0.2};
+const sol3=rk4(LV(P3),[40,9],72,2880);
+let win=+(store.get('cp-win')||24);
+const d3=chart($('g3'),()=>{const pts=sol3.filter(p=>p[0]<=win+1e-9);return{series:[{pts:pts.map(p=>[p[0],p[1]]),c:'var(--presa)',n:'Conejos'},{pts:pts.map(p=>[p[0],p[2]]),c:'var(--depre)',n:'Zorros'}],xmax:win,ymax:Math.ceil(Math.max(...pts.map(p=>Math.max(p[1],p[2])))/5)*5+5,xl:'Tiempo (meses)',yl:'Población'}},{out:$('r3')});
+const renderWin=()=>{$('win').innerHTML=[12,24,48,72].map(w=>`<button type="button" data-w="${w}" aria-pressed="${w===win}">${w} meses</button>`).join('')};
+renderWin();
+$('win').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;win=+b.dataset.w;store.set('cp-win',win);renderWin();d3()});
+
+/* ---- Actividad 4: calculadora de tasas ---- */
+const calc=()=>{const x=Math.max(0,+$('cx').value||0),y=Math.max(0,+$('cy').value||0),{a,b,d,g}=P3;
+  const gx=a*x,lx=b*x*y,gy=d*x*y,ly=g*y,tx=gx-lx,ty=gy-ly;
+  const verb=v=>Math.abs(v)<0.005?'no cambian en este instante':v>0?'aumentan':'disminuyen';
+  $('ox').innerHTML=`Presas: ganancia αx = ${fmt(gx,2)}, pérdida βxy = ${fmt(lx,2)}<br><b>dx/dt = ${fmt(tx,2)}</b>, las presas ${verb(tx)}.`;
+  $('oy').innerHTML=`Depredadores: ganancia δxy = ${fmt(gy,2)}, pérdida γy = ${fmt(ly,2)}<br><b>dy/dt = ${fmt(ty,2)}</b>, los depredadores ${verb(ty)}.`};
+$('cx').addEventListener('input',calc);$('cy').addEventListener('input',calc);calc();
+
+/* ---- Actividad 5: simulador (mismos parámetros y escenarios del Colab) ---- */
+const C=[['a','α','Crecimiento natural de presas',0.1,3,0.1,1.1],['b','β','Intensidad de caza o encuentro',0.01,1.5,0.01,0.4],['d','δ','Eficiencia de conversión',0.01,1,0.01,0.1],['g','γ','Mortalidad natural de depredadores',0.05,2,0.05,0.4],['x0','x₀','Presas iniciales',1,50,1,10],['y0','y₀','Depredadores iniciales',1,50,1,5],['T','t máx','Tiempo simulado',10,150,5,40]];
+$('ctls').insertAdjacentHTML('afterbegin',C.map(([k,s,l,mn,mx,st,v])=>`<div class="ctl"><label for="s-${k}"><span>${s}</span><output id="o-${k}"></output></label><input type="range" id="s-${k}" min="${mn}" max="${mx}" step="${st}" value="${v}"><small>${l}</small></div>`).join(''));
+const ESC={A:['Escenario A: base',[1.1,0.4,0.1,0.4,10,5,40]],B:['Escenario B: β alta',[1.1,0.8,0.1,0.4,10,5,40]],C:['Escenario C: γ alta',[1.1,0.4,0.1,0.9,10,5,40]],D:['Escenario D: pocas presas',[1.1,0.4,0.1,0.4,4,5,40]]};
+let esc='A';
+const renderEsc=()=>{$('esc').innerHTML=Object.entries(ESC).map(([k,[n]])=>`<button type="button" data-e="${k}" aria-pressed="${k===esc}">${n}</button>`).join('')};
+renderEsc();
+const P5=()=>Object.fromEntries(C.map(([k])=>[k,+$('s-'+k).value]));
+let sol5=[];
+const sim=()=>{const p=P5();sol5=rk4(LV(p),[p.x0,p.y0],p.T,Math.min(6000,Math.round(p.T*60)));
+  for(const [k,,,,,st] of C)$('o-'+k).textContent=fmt(p[k],st<1?(st<0.1?2:1):0);
+  $('eqpt').textContent=`Equilibrio no trivial: x* = γ/δ = ${fmt(p.g/p.d,2)}; y* = α/β = ${fmt(p.a/p.b,2)}.`;d5();d5p()};
+const d5=chart($('g5'),()=>{const p=P5(),mx=Math.max(1,...sol5.map(q=>Math.max(q[1],q[2])));return{series:[{pts:sol5.map(q=>[q[0],q[1]]),c:'var(--presa)',n:'Presas'},{pts:sol5.map(q=>[q[0],q[2]]),c:'var(--depre)',n:'Depredadores'}],xmax:p.T,ymax:Math.ceil(mx*1.08),xl:'Tiempo',yl:'Población'}},{});
+const g5p=$('g5p');
+const d5p=()=>{const W=g5p.clientWidth,H=g5p.clientHeight;if(!W||!H||!sol5.length)return;const p=P5(),m={l:44,r:14,t:16,b:40};
+  const xm=Math.max(p.g/p.d,...sol5.map(q=>q[1]))*1.08,ym=Math.max(p.a/p.b,...sol5.map(q=>q[2]))*1.08;
+  const X=v=>m.l+v/xm*(W-m.l-m.r),Y=v=>m.t+(1-v/ym)*(H-m.t-m.b);let s='';
+  for(const v of nice(0,ym,4))s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l-8}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--soft)">${fmt(v,0)}</text>`;
+  for(const v of nice(0,xm,4))s+=`<text x="${X(v)}" y="${H-m.b+18}" text-anchor="middle" font-size="12" fill="var(--soft)">${fmt(v,0)}</text>`;
+  s+=`<text x="${W-m.r}" y="${H-4}" text-anchor="end" font-size="13" fill="var(--presa)">presas x</text><text x="${m.l+4}" y="${m.t+10}" font-size="13" fill="var(--depre)">depredadores y</text>`;
+  s+=`<path d="${sol5.map((q,i)=>(i?'L':'M')+X(q[1]).toFixed(1)+' '+Y(q[2]).toFixed(1)).join('')}" fill="none" stroke="var(--ink)" stroke-width="2" opacity=".8"/>`;
+  const ex=X(p.g/p.d),ey=Y(p.a/p.b);s+=`<path d="M${ex-6} ${ey-6}L${ex+6} ${ey+6}M${ex-6} ${ey+6}L${ex+6} ${ey-6}" stroke="var(--ink)" stroke-width="2.5"/>`;
+  s+=`<circle cx="${X(p.x0)}" cy="${Y(p.y0)}" r="6" fill="var(--card)" stroke="var(--ink)" stroke-width="2.5"/>`;g5p.innerHTML=s};
+const ro5=new ResizeObserver(d5p);ro5.observe(g5p);
+for(const [k] of C)$('s-'+k).addEventListener('input',()=>{esc='';renderEsc();sim()});
+$('esc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;esc=b.dataset.e;ESC[esc][1].forEach((v,i)=>$('s-'+C[i][0]).value=v);renderEsc();sim()});
+sim();
+
+/* ---- envío de respuestas ---- */
+const extra={3:()=>`Ventana observada: ${win} meses`,5:()=>{const p=P5();return `${esc?ESC[esc][0]+'; ':''}α=${p.a}, β=${p.b}, δ=${p.d}, γ=${p.g}, x0=${p.x0}, y0=${p.y0}, t máx=${p.T}`}};
+for(const ol of document.querySelectorAll('.qs')){
+  const n=ol.dataset.act;
+  ol.insertAdjacentHTML('afterend',`<div class="sendrow"><button type="button" class="send" data-n="${n}">Enviar respuestas de la actividad ${n}</button><button type="button" data-copy="${n}">Copiar mis respuestas</button><span class="status" id="st${n}" aria-live="polite">${store.get('cp-sent-'+n)?'Enviada el '+store.get('cp-sent-'+n)+'. Puedes volver a enviarla si la corriges.':''}</span></div>`);
+}
+const payload=n=>({guia:GUIA,actividad:'Actividad '+n,nombre:$('nombre').value.trim(),correo:$('correo').value.trim(),grupo:$('grupo').value.trim(),p1:$(`a${n}p1`).value.trim(),p2:$(`a${n}p2`).value.trim(),p3:$(`a${n}p3`).value.trim(),contexto:extra[n]?extra[n]():''});
+const say=(n,t,c)=>{const e=$('st'+n);e.textContent=t;e.className='status '+(c||'')};
+document.addEventListener('click',async e=>{
+  const c=e.target.closest('[data-copy]');
+  if(c){const d=payload(c.dataset.copy);const t=`${d.actividad} (${d.nombre}, ${d.grupo})\n1. ${d.p1}\n2. ${d.p2}\n3. ${d.p3}${d.contexto?'\n'+d.contexto:''}`;
+    try{await navigator.clipboard.writeText(t);say(c.dataset.copy,'Respuestas copiadas.','ok')}catch(err){say(c.dataset.copy,'El navegador no permitió copiar. Selecciona el texto y cópialo a mano.','err')}return}
+  const b=e.target.closest('button.send');if(!b)return;const n=b.dataset.n,d=payload(n);
+  if(!d.nombre||!d.correo){say(n,'Completa tu nombre y correo al inicio de la página antes de enviar.','err');$('nombre').focus();return}
+  if(!d.p1&&!d.p2&&!d.p3){say(n,'Escribe al menos una respuesta antes de enviar.','err');return}
+  if(!ENDPOINT){say(n,'El envío aún no está activado en esta copia de la guía. Usa «Copiar mis respuestas» y entrégalas por el canal que indique tu profesor.','err');return}
+  b.disabled=true;say(n,'Enviando…');
+  try{await fetch(ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)});
+    const h=new Date().toLocaleString('es-CL',{dateStyle:'short',timeStyle:'short'});store.set('cp-sent-'+n,h);renderNav();say(n,'Enviada el '+h+'. Puedes volver a enviarla si la corriges.','ok')}
+  catch(err){say(n,'No se pudo enviar. Revisa tu conexión e inténtalo otra vez; tus respuestas siguen guardadas.','err')}
+  finally{b.disabled=false}
+});
+}
+</script>
+</body>
+</html>
